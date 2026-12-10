@@ -22,7 +22,8 @@ export async function POST(request:Request){
   const sheets=book.worksheets.map(s=>({name:s.name,rows:Math.max(0,s.rowCount-1)}));
   if(!sheets.length)return NextResponse.json({error:"The budget workbook has no worksheets."},{status:400});
   const sql=db();await ensureSchema(sql);
-  const inserted=await sql`WITH deactivated AS (UPDATE sme_budget_versions SET is_active = FALSE WHERE is_active = TRUE), saved AS (INSERT INTO sme_budget_versions (file_name,effective_from,is_active,workbook_base64,sheet_summary) VALUES (${file.name},${effectiveFrom},TRUE,${bytes.toString("base64")},${JSON.stringify(sheets)}::jsonb) RETURNING id) SELECT id FROM saved`;
+  const transaction=await sql.transaction([sql`UPDATE sme_budget_versions SET is_active = FALSE WHERE is_active = TRUE`,sql`INSERT INTO sme_budget_versions (file_name,effective_from,is_active,workbook_base64,sheet_summary) VALUES (${file.name},${effectiveFrom},TRUE,${bytes.toString("base64")},${JSON.stringify(sheets)}::jsonb) RETURNING id`]);
+  const inserted=transaction[1] as {id:number|string}[];
   return NextResponse.json({success:true,id:Number(inserted[0].id),fileName:file.name,effectiveFrom,sheets});
  }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Unable to save budget workbook."},{status:422});}
 }
