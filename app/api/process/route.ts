@@ -41,8 +41,8 @@ export async function POST(request:Request){
    let curr=0,prev=0,reported=0,invalid=0;const sols=new Set<string>(),dups=new Set<string>();
    for(const r of records){
     const sol=clean(r[idx("SOLID")]),today=date(r[idx("TODAY")]),yesterday=date(r[idx("PREVDAY")]);
-    const a=Number(clean(r[idx("TOTAL")]).replace(/,/g,"")),b=Number(clean(r[idx("PREVDAYTOTAL")]).replace(/,/g,""));
-    if(!sol||!today||!yesterday||!Number.isFinite(a)||!Number.isFinite(b)){invalid++;continue;}
+    const rawA=clean(r[idx("TOTAL")]),rawB=clean(r[idx("PREVDAYTOTAL")]),a=Number(rawA.replace(/,/g,"")),b=Number(rawB.replace(/,/g,""));
+    if(!sol||!today||!yesterday||!rawA||!rawB||!Number.isFinite(a)||!Number.isFinite(b)){invalid++;continue;}
     if(sols.has(sol))dups.add(sol);sols.add(sol);currentDates.add(today);previousDates.add(yesterday);curr+=a;prev+=b;
     if(idx("DIFFERENCE")>=0)reported+=num(r[idx("DIFFERENCE")]);
    }
